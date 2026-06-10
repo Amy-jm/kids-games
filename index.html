@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kids Playground 🎈</title>
+<style>
+  :root {
+    --pink: #ff7eb3;
+    --purple: #b388ff;
+    --blue: #5ec8ff;
+    --green: #7be07b;
+    --yellow: #ffd34e;
+    --orange: #ff9a52;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: "PingFang SC", "Microsoft YaHei", "Comic Sans MS", system-ui, sans-serif;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  body {
+    background: linear-gradient(160deg, #fff0f6 0%, #e8f4ff 50%, #f0fff4 100%);
+  }
+  #app { position: relative; height: 100%; width: 100%; }
+
+  .screen {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .screen.active { display: flex; animation: fadein .35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: scale(.97);} to {opacity:1; transform: scale(1);} }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px;
+    flex: 0 0 auto;
+  }
+  .back-btn {
+    font-size: clamp(22px, 5vw, 34px);
+    background: #fff; border: none; border-radius: 50%;
+    width: clamp(48px, 11vw, 66px); height: clamp(48px, 11vw, 66px);
+    box-shadow: 0 4px 0 rgba(0,0,0,.12);
+    cursor: pointer; line-height: 1;
+    transition: transform .1s;
+  }
+  .back-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+  .title-bar {
+    font-size: clamp(22px, 5.5vw, 40px); font-weight: 800;
+    color: #6b4f9e;
+    text-shadow: 2px 2px 0 #fff;
+  }
+  .score-pill {
+    margin-left: auto;
+    background: #fff; color: var(--orange);
+    font-weight: 800; font-size: clamp(18px, 4vw, 28px);
+    padding: 8px 18px; border-radius: 999px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.1);
+  }
+
+  /* ---------- 首页 ---------- */
+  #home { justify-content: center; align-items: center; }
+  .home-title {
+    font-size: clamp(38px, 11vw, 90px); font-weight: 900;
+    background: linear-gradient(90deg, var(--pink), var(--purple), var(--blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin: 0 0 6px;
+    animation: bob 2.5s ease-in-out infinite;
+  }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .home-sub { font-size: clamp(15px, 3.5vw, 22px); color: #9a86c4; margin: 0 0 28px; }
+  .menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(120px, 1fr));
+    gap: clamp(14px, 3vw, 26px);
+    width: min(92vw, 640px);
+  }
+  .menu-card {
+    border: none; cursor: pointer;
+    border-radius: 28px;
+    padding: clamp(18px, 4vw, 34px) 10px;
+    color: #fff; font-weight: 800;
+    font-size: clamp(18px, 4.5vw, 30px);
+    box-shadow: 0 8px 0 rgba(0,0,0,.13);
+    transition: transform .12s;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .menu-card .ico { font-size: clamp(46px, 13vw, 80px); line-height: 1; }
+  .menu-card:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.13); }
+  .c1 { background: linear-gradient(150deg,#ff9a9e,#ff7eb3); }
+  .c2 { background: linear-gradient(150deg,#84fab0,#5ec8ff); }
+  .c3 { background: linear-gradient(150deg,#fbc2eb,#b388ff); }
+  .c4 { background: linear-gradient(150deg,#ffe29f,#ff9a52); }
+  .c5 { background: linear-gradient(150deg,#ff9a9e,#fad0c4); grid-column: 1 / -1; }
+
+  /* ---------- 游戏区通用 ---------- */
+  .play {
+    flex: 1 1 auto; position: relative;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: clamp(14px, 3vw, 28px);
+    padding: 8px 16px 24px;
+    overflow: hidden;
+  }
+  .prompt {
+    font-size: clamp(20px, 5vw, 36px); font-weight: 800; color: #6b4f9e;
+    text-align: center; min-height: 1.4em;
+  }
+  .grid {
+    display: grid; gap: clamp(10px, 2.5vw, 22px);
+    width: min(94vw, 720px);
+  }
+  .tile {
+    border: none; cursor: pointer;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.1);
+    aspect-ratio: 1 / 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(40px, 13vw, 90px);
+    transition: transform .1s;
+  }
+  .tile:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.1); }
+  .tile.correct { animation: pop .5s; background: #e9ffe9; }
+  .tile.wrong { animation: shake .4s; }
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-9px)} 75%{transform:translateX(9px)} }
+
+  /* 戳泡泡 */
+  #bubbleField { position: absolute; inset: 0; }
+  .bubble {
+    position: absolute; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9vw; cursor: pointer;
+    box-shadow: inset -8px -8px 18px rgba(255,255,255,.6), inset 8px 8px 18px rgba(0,0,0,.08);
+    will-change: transform;
+  }
+  .bubble.pop { animation: bpop .3s forwards; }
+  @keyframes bpop { to { transform: scale(1.6); opacity: 0; } }
+
+  /* 数数 */
+  .count-stage {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: center; align-items: center;
+    width: min(92vw, 620px); min-height: 28vh;
+  }
+  .count-item { font-size: clamp(36px, 11vw, 70px); animation: dropin .4s backwards; }
+  @keyframes dropin { from{transform:translateY(-40px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .num-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: min(94vw, 720px); }
+  .num-btn {
+    border: none; cursor: pointer; background: #fff;
+    border-radius: 20px; box-shadow: 0 5px 0 rgba(0,0,0,.1);
+    width: clamp(54px, 14vw, 86px); height: clamp(54px, 14vw, 86px);
+    font-size: clamp(26px, 7vw, 44px); font-weight: 800; color: #6b4f9e;
+    transition: transform .1s;
+  }
+  .num-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.1); }
+
+  /* 庆祝层 */
+  #fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+  .confetti { position: absolute; font-size: 30px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); opacity: 0; } }
+  .big-praise {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%) scale(0);
+    font-size: clamp(60px, 20vw, 160px);
+    animation: praise 1s ease forwards;
+  }
+  @keyframes praise { 0%{transform:translate(-50%,-50%) scale(0) rotate(-20deg)} 60%{transform:translate(-50%,-50%) scale(1.2) rotate(8deg)} 100%{transform:translate(-50%,-50%) scale(1) rotate(0); opacity:0} }
+
+  .hint { position:absolute; bottom: 10px; width:100%; text-align:center; color:#b3a3d6; font-size: clamp(12px,3vw,16px); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 首页 -->
+  <section id="home" class="screen active">
+    <h1 class="home-title">Playground</h1>
+    <p class="home-sub">🎈 Pick a fun game! 🎈</p>
+    <div class="menu">
+      <button class="menu-card c1" data-game="animals"><span class="ico">🦁</span>Animals</button>
+      <button class="menu-card c2" data-game="bubbles"><span class="ico">🫧</span>Bubbles</button>
+      <button class="menu-card c3" data-game="colors"><span class="ico">🌈</span>Colors</button>
+      <button class="menu-card c4" data-game="counting"><span class="ico">🔢</span>Counting</button>
+      <button class="menu-card c5" data-game="foods"><span class="ico">🍎</span>Foods</button>
+    </div>
+    <p class="hint">Best played together with a grown-up, 15–20 minutes at a time</p>
+  </section>
+
+  <!-- 认动物 -->
+  <section id="animals" class="screen">
+    <div class="topbar">
+      <button class="back-btn" data-back>🏠</button>
+      <span class="title-bar">Animals</span>
+      <span class="score-pill">⭐ <span id="animals-score">0</span></span>
+    </div>
+    <div class="play">
+      <div class="prompt" id="animals-prompt"></div>
+      <div class="grid" id="animals-grid"></div>
+    </div>
+  </section>
+
+  <!-- 戳泡泡 -->
+  <section id="bubbles" class="screen">
+    <div class="topbar">
+      <button class="back-btn" data-back>🏠</button>
+      <span class="title-bar">Bubbles</span>
+      <span class="score-pill">🫧 <span id="bubbles-score">0</span></span>
+    </div>
+    <div class="play" style="padding:0">
+      <div id="bubbleField"></div>
+    </div>
+  </section>
+
+  <!-- 认颜色 -->
+  <section id="colors" class="screen">
+    <div class="topbar">
+      <button class="back-btn" data-back>🏠</button>
+      <span class="title-bar">Colors</span>
+      <span class="score-pill">⭐ <span id="colors-score">0</span></span>
+    </div>
+    <div class="play">
+      <div class="prompt" id="colors-prompt"></div>
+      <div class="grid" id="colors-grid"></div>
+    </div>
+  </section>
+
+  <!-- 数数 -->
+  <section id="counting" class="screen">
+    <div class="topbar">
+      <button class="back-btn" data-back>🏠</button>
+      <span class="title-bar">Counting</span>
+      <span class="score-pill">⭐ <span id="counting-score">0</span></span>
+    </div>
+    <div class="play">
+      <div class="prompt" id="counting-prompt">How many?</div>
+      <div class="count-stage" id="counting-stage"></div>
+      <div class="num-row" id="counting-nums"></div>
+    </div>
+  </section>
+
+  <!-- 认食物单词 -->
+  <section id="foods" class="screen">
+    <div class="topbar">
+      <button class="back-btn" data-back>🏠</button>
+      <span class="title-bar">Foods</span>
+      <span class="score-pill">⭐ <span id="foods-score">0</span></span>
+    </div>
+    <div class="play">
+      <div class="prompt" id="foods-prompt"></div>
+      <div class="grid" id="foods-grid"></div>
+    </div>
+  </section>
+
+  <div id="fx"></div>
+</div>
+
+<script>
+/* =================== 声音 & 语音 =================== */
+let audioCtx = null;
+function ac() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function beep(freq, dur, type, vol, when) {
+  const c = ac();
+  const t = when || c.currentTime;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol || 0.25, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.2));
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t + (dur || 0.2) + 0.05);
+}
+function sndCorrect() {
+  const c = ac(), now = c.currentTime;
+  [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, 'triangle', 0.28, now + i * 0.09));
+}
+function sndWrong() { beep(180, 0.25, 'sawtooth', 0.18); }
+function sndPop() {
+  const c = ac(), now = c.currentTime;
+  beep(600 + Math.random()*400, 0.12, 'sine', 0.3, now);
+}
+function sndTap() { beep(440, 0.1, 'square', 0.12); }
+
+let voicesReady = false, zhVoice = null, enVoice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  zhVoice = vs.find(v => /zh[-_]?CN/i.test(v.lang)) || vs.find(v => /zh/i.test(v.lang)) || null;
+  enVoice = vs.find(v => /en[-_]?US/i.test(v.lang)) || vs.find(v => /en/i.test(v.lang)) || null;
+  voicesReady = true;
+}
+if ('speechSynthesis' in window) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text, lang) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (lang === 'en') {
+      u.lang = 'en-US';
+      if (enVoice) u.voice = enVoice;
+    } else {
+      u.lang = 'zh-CN';
+      if (zhVoice) u.voice = zhVoice;
+    }
+    u.rate = 0.9; u.pitch = 1.25;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function speakEn(text) { speak(text, 'en'); }
+
+/* =================== 庆祝特效 =================== */
+const fx = document.getElementById('fx');
+function celebrate(emoji) {
+  const praises = ['🎉','👏','🌟','🥳','💯'];
+  const big = document.createElement('div');
+  big.className = 'big-praise';
+  big.textContent = emoji || praises[Math.floor(Math.random()*praises.length)];
+  fx.appendChild(big);
+  setTimeout(() => big.remove(), 1000);
+  const bits = ['🎉','⭐','🌟','💛','💚','💙','💜','🧡','✨','🎈'];
+  for (let i = 0; i < 28; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = bits[Math.floor(Math.random()*bits.length)];
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.top = '-10vh';
+    c.style.fontSize = (18 + Math.random()*26) + 'px';
+    c.style.animationDuration = (1.6 + Math.random()*1.4) + 's';
+    fx.appendChild(c);
+    setTimeout(() => c.remove(), 3200);
+  }
+}
+const praiseWords = ['Great job!','Well done!','Awesome!','You did it!','Super!','Yay!','Fantastic!'];
+function praise() {
+  sndCorrect();
+  celebrate();
+  speakEn(praiseWords[Math.floor(Math.random()*praiseWords.length)]);
+}
+
+/* =================== 导航 =================== */
+const screens = document.querySelectorAll('.screen');
+function show(id) {
+  screens.forEach(s => s.classList.toggle('active', s.id === id));
+  if (id === 'animals') Animals.start();
+  if (id === 'bubbles') Bubbles.start();
+  if (id === 'colors') Colors.start();
+  if (id === 'counting') Counting.start();
+  if (id === 'foods') Foods.start();
+  if (id === 'home') Bubbles.stop();
+}
+document.querySelectorAll('.menu-card').forEach(b => {
+  b.addEventListener('click', () => { sndTap(); show(b.dataset.game); });
+});
+document.querySelectorAll('[data-back]').forEach(b => {
+  b.addEventListener('click', () => { sndTap(); Bubbles.stop(); show('home'); });
+});
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function rand(a){ return a[Math.floor(Math.random()*a.length)]; }
+function addScore(key) {
+  const el = document.getElementById(key + '-score');
+  el.textContent = (+el.textContent) + 1;
+}
+
+/* =================== 认动物 =================== */
+const Animals = (() => {
+  const data = [
+    {e:'🐶',n:'dog',s:'woof woof'},{e:'🐱',n:'cat',s:'meow'},{e:'🐮',n:'cow',s:'moo'},
+    {e:'🐷',n:'pig',s:'oink oink'},{e:'🐸',n:'frog',s:'ribbit'},{e:'🐯',n:'tiger',s:'roar'},
+    {e:'🦁',n:'lion',s:'roar'},{e:'🐘',n:'elephant',s:'trumpet'},{e:'🐵',n:'monkey',s:'ooh ooh ah ah'},
+    {e:'🐔',n:'rooster',s:'cock-a-doodle-doo'},{e:'🦆',n:'duck',s:'quack quack'},{e:'🐑',n:'sheep',s:'baa baa'},
+    {e:'🐰',n:'rabbit',s:'hop hop'},{e:'🐴',n:'horse',s:'neigh'},{e:'🐻',n:'bear',s:'growl'}
+  ];
+  const grid = document.getElementById('animals-grid');
+  const prompt = document.getElementById('animals-prompt');
+  let target;
+  function start(){ document.getElementById('animals-score').textContent='0'; round(); }
+  function round(){
+    const picks = shuffle([...data]).slice(0,4);
+    target = rand(picks);
+    grid.style.gridTemplateColumns = 'repeat(2,1fr)';
+    grid.innerHTML='';
+    prompt.textContent = `🔊 Tap the "${target.n}"`;
+    speakEn('Tap the ' + target.n);
+    picks.forEach(a => {
+      const b=document.createElement('button');
+      b.className='tile'; b.textContent=a.e;
+      b.onclick=()=>{
+        if(a===target){
+          b.classList.add('correct'); addScore('animals');
+          speakEn('The ' + target.n + ' says ' + target.s);
+          setTimeout(()=>{ celebrate(target.e); }, 350);
+          setTimeout(round, 1900);
+        } else {
+          b.classList.add('wrong'); sndWrong();
+          speakEn('That is a ' + a.n + '. Try again');
+          setTimeout(()=>b.classList.remove('wrong'),400);
+        }
+      };
+      grid.appendChild(b);
+    });
+  }
+  return {start};
+})();
+
+/* =================== 认颜色 =================== */
+const Colors = (() => {
+  const data = [
+    {n:'红色',en:'red',c:'#ff5a5a'},{n:'黄色',en:'yellow',c:'#ffd233'},{n:'蓝色',en:'blue',c:'#4aa3ff'},
+    {n:'绿色',en:'green',c:'#5ed65e'},{n:'橙色',en:'orange',c:'#ff9a3d'},{n:'紫色',en:'purple',c:'#b06bff'},
+    {n:'粉色',en:'pink',c:'#ff8ec9'},{n:'棕色',en:'brown',c:'#a8703e'}
+  ];
+  const grid = document.getElementById('colors-grid');
+  const prompt = document.getElementById('colors-prompt');
+  let target;
+  function start(){ document.getElementById('colors-score').textContent='0'; round(); }
+  function round(){
+    const picks = shuffle([...data]).slice(0,4);
+    target = rand(picks);
+    grid.style.gridTemplateColumns='repeat(2,1fr)';
+    grid.innerHTML='';
+    prompt.textContent = `🔊 Which one is "${target.en}"?`;
+    speakEn('Where is ' + target.en + '?');
+    picks.forEach(col=>{
+      const b=document.createElement('button');
+      b.className='tile'; b.style.background=col.c;
+      b.onclick=()=>{
+        if(col===target){
+          b.classList.add('correct'); addScore('colors');
+          sndCorrect(); celebrate();
+          speakEn(target.en + '. Great job!');
+          setTimeout(round, 1700);
+        } else {
+          b.classList.add('wrong'); sndWrong();
+          speakEn('This is ' + col.en);
+          setTimeout(()=>b.classList.remove('wrong'),400);
+        }
+      };
+      grid.appendChild(b);
+    });
+  }
+  return {start};
+})();
+
+/* =================== 数一数 =================== */
+const Counting = (() => {
+  const stage = document.getElementById('counting-stage');
+  const nums = document.getElementById('counting-nums');
+  const prompt = document.getElementById('counting-prompt');
+  const icons = ['🍎','🍌','⭐','🎈','🐥','🌸','🍓','🚗','🐠','🍪'];
+  let answer;
+  function start(){ document.getElementById('counting-score').textContent='0'; round(); }
+  function round(){
+    answer = 1 + Math.floor(Math.random()*9); // 1..9
+    const icon = rand(icons);
+    stage.innerHTML='';
+    for(let i=0;i<answer;i++){
+      const s=document.createElement('span');
+      s.className='count-item'; s.textContent=icon;
+      s.style.animationDelay=(i*0.08)+'s';
+      stage.appendChild(s);
+    }
+    prompt.textContent='🔊 How many?';
+    speakEn('How many are there?');
+    // 选项：正确答案 + 周围数字
+    const opts = new Set([answer]);
+    while(opts.size<4){
+      let d = answer + (Math.floor(Math.random()*5)-2);
+      if(d>=1 && d<=10) opts.add(d);
+    }
+    const arr = shuffle([...opts]);
+    nums.innerHTML='';
+    arr.forEach(n=>{
+      const b=document.createElement('button');
+      b.className='num-btn'; b.textContent=n;
+      b.onclick=()=>{
+        if(n===answer){
+          addScore('counting');
+          speakEn(answer + '. Well done!');
+          celebrate(); sndCorrect();
+          setTimeout(round, 1900);
+        } else {
+          b.classList.add('wrong'); sndWrong();
+          setTimeout(()=>b.classList.remove('wrong'),400);
+        }
+      };
+      nums.appendChild(b);
+    });
+  }
+  return {start};
+})();
+
+/* =================== 认食物单词 Foods =================== */
+const Foods = (() => {
+  const data = [
+    {e:'🍎',n:'apple'},{e:'🍌',n:'banana'},{e:'🍇',n:'grapes'},{e:'🍓',n:'strawberry'},
+    {e:'🍊',n:'orange'},{e:'🍉',n:'watermelon'},{e:'🍐',n:'pear'},{e:'🍑',n:'peach'},
+    {e:'🍒',n:'cherry'},{e:'🍍',n:'pineapple'},{e:'🥭',n:'mango'},{e:'🥝',n:'kiwi'},
+    {e:'🍋',n:'lemon'},{e:'🥕',n:'carrot'},{e:'🌽',n:'corn'},{e:'🍅',n:'tomato'},
+    {e:'🥦',n:'broccoli'},{e:'🍞',n:'bread'},{e:'🧀',n:'cheese'},{e:'🥚',n:'egg'},
+    {e:'🍔',n:'burger'},{e:'🍕',n:'pizza'},{e:'🍪',n:'cookie'},{e:'🍦',n:'ice cream'},
+    {e:'🥛',n:'milk'},{e:'🍰',n:'cake'}
+  ];
+  const grid = document.getElementById('foods-grid');
+  const prompt = document.getElementById('foods-prompt');
+  let target;
+  function start(){ document.getElementById('foods-score').textContent='0'; round(); }
+  function round(){
+    const picks = shuffle([...data]).slice(0,4);
+    target = rand(picks);
+    grid.style.gridTemplateColumns='repeat(2,1fr)';
+    grid.innerHTML='';
+    prompt.textContent = `🔊 Tap the "${target.n}"`;
+    speakEn('Tap the ' + target.n);
+    picks.forEach(f=>{
+      const b=document.createElement('button');
+      b.className='tile'; b.textContent=f.e;
+      b.onclick=()=>{
+        if(f===target){
+          b.classList.add('correct'); addScore('foods');
+          sndCorrect();
+          speakEn(target.n + '. Yummy! Great job!');
+          setTimeout(()=>celebrate(target.e),350);
+          setTimeout(round, 1900);
+        } else {
+          b.classList.add('wrong'); sndWrong();
+          speakEn('That is ' + f.n + '. Try again');
+          setTimeout(()=>b.classList.remove('wrong'),400);
+        }
+      };
+      grid.appendChild(b);
+    });
+  }
+  return {start};
+})();
+
+/* =================== 戳泡泡 =================== */
+const Bubbles = (() => {
+  const field = document.getElementById('bubbleField');
+  const colors = ['#ff9a9e','#a1c4fd','#84fab0','#fbc2eb','#ffecd2','#a6c1ee','#fddb92','#c2e9fb'];
+  const faces = ['😀','😺','🐥','🌟','🎈','🦄','🍭','💖','🐠','🦋'];
+  let timer=null, running=false;
+  function start(){ running=true; document.getElementById('bubbles-score').textContent='0'; field.innerHTML=''; loop(); }
+  function stop(){ running=false; if(timer) clearTimeout(timer); field.innerHTML=''; }
+  function loop(){
+    if(!running) return;
+    spawn();
+    timer=setTimeout(loop, 650 + Math.random()*500);
+  }
+  function spawn(){
+    const size = 70 + Math.random()*70;
+    const b=document.createElement('div');
+    b.className='bubble';
+    b.style.width=size+'px'; b.style.height=size+'px';
+    b.style.background=`radial-gradient(circle at 35% 30%, #ffffffcc, ${rand(colors)})`;
+    b.style.left=(Math.random()*(window.innerWidth-size-20))+'px';
+    b.style.top=window.innerHeight+'px';
+    b.style.fontSize=(size*0.45)+'px';
+    b.textContent=rand(faces);
+    const dur = 4500 + Math.random()*2500;
+    b.animate(
+      [{transform:`translateY(0)`},{transform:`translateY(-${window.innerHeight+size+40}px)`}],
+      {duration:dur, easing:'linear'}
+    ).onfinish=()=>b.remove();
+    const pop=()=>{
+      if(b.classList.contains('pop')) return;
+      b.classList.add('pop'); sndPop(); addScore('bubbles');
+      if((+document.getElementById('bubbles-score').textContent)%10===0){ celebrate('🎉'); speakEn('Awesome!'); }
+      setTimeout(()=>b.remove(),300);
+    };
+    b.addEventListener('click',pop);
+    field.appendChild(b);
+  }
+  return {start,stop};
+})();
+
+/* 首次触摸解锁音频（移动端需要） */
+function unlock(){ ac(); if('speechSynthesis' in window){ speechSynthesis.resume(); } }
+document.addEventListener('touchstart', unlock, {once:true});
+document.addEventListener('click', unlock, {once:true});
+</script>
+</body>
+</html>
